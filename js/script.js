@@ -56,38 +56,58 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Hero slider: auto-plays through each solution, pauses on hover, supports tabs, arrows, keys and swipe.
+  // Hero slider: heading stays fixed, photos slide right-to-left, tabs follow the photo.
   const slider = document.querySelector(".hs");
   if (slider) {
-    const slides = [...slider.querySelectorAll(".hs-slide")];
+    const strip = slider.querySelector(".hs-strip");
+    const frames = [...slider.querySelectorAll(".hs-frame:not(.hs-clone)")];
     const tabs = [...slider.querySelectorAll(".hs-tab")];
+    const total = frames.length;
     const duration = 4000;
     slider.style.setProperty("--hs-duration", `${duration}ms`);
     let current = 0;
+    let pos = 0;
     let timer = null;
     let remaining = duration;
     let startedAt = 0;
 
-    const show = index => {
-      current = (index + slides.length) % slides.length;
-      slides.forEach((slide, i) => {
-        const active = i === current;
-        slide.classList.toggle("is-active", active);
-        slide.setAttribute("aria-hidden", active ? "false" : "true");
-      });
+    const setPos = (p, animate) => {
+      strip.classList.toggle("no-anim", !animate);
+      strip.style.transform = `translateX(-${p * 100}%)`;
+      pos = p;
+    };
+    const mark = () => {
+      frames.forEach((f, i) => f.classList.toggle("is-active", i === current));
       tabs.forEach((tab, i) => {
         const active = i === current;
         tab.classList.remove("is-active");
         tab.setAttribute("aria-selected", active ? "true" : "false");
         if (active) { void tab.offsetWidth; tab.classList.add("is-active"); }
       });
+    };
+    const go = index => {
+      if (index === current) { restart(); return; }
+      if (index === total) {
+        // Slide on to the copy of the first photo, then jump back without animation.
+        setPos(total, true);
+        current = 0;
+      } else {
+        if (pos === total) { setPos(0, false); void strip.offsetWidth; }
+        const target = (index + total) % total;
+        if (index < 0) { setPos(total, false); void strip.offsetWidth; }
+        current = target;
+        setPos(target, true);
+      }
+      mark();
       restart();
     };
+    strip.addEventListener("transitionend", () => { if (pos === total) setPos(0, false); });
+
     const schedule = ms => {
       clearTimeout(timer);
       startedAt = Date.now();
       remaining = ms;
-      timer = setTimeout(() => show(current + 1), ms);
+      timer = setTimeout(() => go(current + 1), ms);
     };
     const restart = () => { slider.classList.remove("is-paused"); schedule(duration); };
     const pause = () => {
@@ -102,26 +122,28 @@ document.addEventListener("DOMContentLoaded", () => {
       schedule(remaining);
     };
 
-    tabs.forEach(tab => tab.addEventListener("click", () => show(Number(tab.dataset.index))));
-    slider.querySelectorAll(".hs-arrow").forEach(btn => btn.addEventListener("click", () => show(current + Number(btn.dataset.dir))));
-    slider.addEventListener("mouseenter", pause);
-    slider.addEventListener("mouseleave", resume);
+    tabs.forEach(tab => tab.addEventListener("click", () => go(Number(tab.dataset.index))));
+    slider.querySelectorAll(".hs-arrow").forEach(btn => btn.addEventListener("click", () => go(current + Number(btn.dataset.dir))));
+    slider.querySelector(".hs-controls").addEventListener("mouseenter", pause);
+    slider.querySelector(".hs-controls").addEventListener("mouseleave", resume);
     slider.addEventListener("keydown", event => {
-      if (event.key === "ArrowRight") show(current + 1);
-      if (event.key === "ArrowLeft") show(current - 1);
+      if (event.key === "ArrowRight") go(current + 1);
+      if (event.key === "ArrowLeft") go(current - 1);
     });
     let touchX = null;
     slider.addEventListener("touchstart", event => { touchX = event.touches[0].clientX; }, { passive: true });
     slider.addEventListener("touchend", event => {
       if (touchX === null) return;
       const dx = event.changedTouches[0].clientX - touchX;
-      if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 50) go(current + (dx < 0 ? 1 : -1));
       touchX = null;
     });
     document.addEventListener("visibilitychange", () => (document.hidden ? pause() : resume()));
-    show(0);
+    setPos(0, false);
+    mark();
+    restart();
 
-    // Load the other slides' photos as soon as the page is ready, so switching is instant.
+    // Load the other photos as soon as the page is ready, so sliding is instant.
     const warm = () => slider.querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = "eager"; });
     if (document.readyState === "complete") warm(); else window.addEventListener("load", warm, { once: true });
   }
