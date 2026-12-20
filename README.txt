@@ -6,7 +6,7 @@ Included:
 - css/style.css
 - js/script.js
 - images/spvv-logo.png
-- images/spvv-services-banner.png
+- images/clients/ (client logos)
 
 Run locally:
 1. Extract the ZIP.
@@ -19,10 +19,6 @@ Brand colors:
 - Cyan: #00CFE8
 - Light Cyan: #68EFFF
 
-Important before publishing:
-- The contact form is a front-end demo that opens an email draft. Add your official business email or connect a backend/form service to receive enquiries.
-- The site says "6 clients served" based on the information provided by the user.
-- Verify the official domain before publishing. The banner image currently contains "spvvinnovations.com"; only use it if you own/control that domain.
-- The provided logo and services banner images are included in images/.
-
-Latest update: the Our Work section now uses separate visual service modules/cards instead of displaying the full poster as one large image.
+Notes:
+- The contact form opens an email draft addressed to sppvvinnovations@gmail.com.
+- Hero slider photos are free Unsplash images loaded from images.unsplash.com.
